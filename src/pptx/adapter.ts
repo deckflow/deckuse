@@ -532,6 +532,14 @@ const listShapeItems = (index: ReturnType<typeof buildIndex>, partUri: string) =
       name: item.name,
       kind: item.kind,
       role: item.payload?.['placeholder'] ?? item.payload?.['role'],
+      ...(item.payload?.['placeholder']
+        ? {
+            placeholder: {
+              type: item.payload['placeholder'],
+              idx: item.payload['placeholderIdx'] ?? '0',
+            },
+          }
+        : {}),
       bbox: item.transform,
       zOrder: z,
       textPreview: item.text?.slice(0, 80),
@@ -1859,6 +1867,13 @@ export const pptxAdapter: FormatAdapter = {
                 target: `slide:${String(page + 1)}`,
                 uid: uidForItem(item),
                 slides: [page + 1],
+                ...(command.instantiatePlaceholders
+                  ? {
+                      placeholders: listShapeItems(fresh, item.partUri).filter(
+                        (shape) => shape.role,
+                      ),
+                    }
+                  : {}),
               });
           }
           // Heal pre-existing app.xml drift (and Notes) before the integrity gate.
