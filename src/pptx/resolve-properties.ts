@@ -1,6 +1,6 @@
+import { fontDeclarations } from './font-declarations.js';
 import { readCustomGeometry } from './geometry.js';
 import { connectionSites } from './connectors.js';
-import { requireDefined } from '../required.js';
 import { err, ok, type PropertyValue, type ResolveMode, type Result } from '../core/index.js';
 import type { OpcArchive } from '../opc/index.js';
 import type { Document, Element } from '@xmldom/xmldom';
@@ -190,7 +190,7 @@ const resolveStyleChain = (archive: OpcArchive, slidePart: string): StyleChain =
 const placeholderOf = (node: Element): { type?: string; idx?: string } | undefined => {
   const ph = first(node, 'ph');
   if (!ph) return undefined;
-  const type = attr(ph, 'type') ?? 'body';
+  const type = attr(ph, 'type') ?? 'obj';
   const idx = attr(ph, 'idx');
   return { type, ...(idx !== undefined ? { idx } : {}) };
 };
@@ -200,14 +200,13 @@ const findPlaceholderShape = (
   type: string | undefined,
   idx: string | undefined,
 ): Element | undefined => {
-  for (const node of descendants(doc)) {
-    if (!node.localName || !SHAPE_LOCAL_NAMES.has(node.localName)) continue;
+  const matches = descendants(doc).filter((node) => {
+    if (!node.localName || !SHAPE_LOCAL_NAMES.has(node.localName)) return false;
     const ph = placeholderOf(node);
-    if (!ph) continue;
-    if (idx !== undefined && ph.idx === idx) return node;
-    if (type && ph.type === type && (idx === undefined || ph.idx === undefined)) return node;
-  }
-  return undefined;
+    return ph && (ph.idx ?? '0') === (idx ?? '0');
+  });
+  const typed = matches.filter((node) => placeholderOf(node)?.type === type);
+  return typed.length === 1 ? typed[0] : matches.length === 1 ? matches[0] : undefined;
 };
 
 const txStyleLevel = (
@@ -591,6 +590,12 @@ export function resolveProperties(
     const properties: Record<string, PropertyValue> = {
       name: prop(item.name ?? null, item.name ?? null, { scope: 'local', target: resolved.target }),
     };
+    if (item.kind === 'theme')
+      for (const key of ['colorScheme', 'owners', 'colors'])
+        properties[key] = prop(item.payload?.[key] ?? null, item.payload?.[key] ?? null, {
+          scope: 'local',
+          path: item.partUri,
+        });
     if (item.kind === 'master' || item.kind === 'layout') {
       const bg = readBackgroundFill(node);
       properties['fill.kind'] = prop(
@@ -650,13 +655,41 @@ export function resolveProperties(
   });
 
   const xfrm = readTransform(node);
+  const placeholder = placeholderOf(node);
+  const geometrySources: { shape: Element; scope: 'layout' | 'master'; target?: string }[] = [];
+  if (placeholder)
+    for (const [part, scope, target] of [
+      [chain.layoutPart, 'layout', chain.layoutTarget],
+      [chain.masterPart, 'master', chain.masterTarget],
+    ] as const) {
+      if (!part || !archive.getPart(part)) continue;
+      const shape = findPlaceholderShape(archive.readXml(part), placeholder.type, placeholder.idx);
+      if (shape) geometrySources.push({ shape, scope, ...(target ? { target } : {}) });
+    }
   for (const [key, value] of Object.entries(xfrm)) {
     const unit = ['x', 'y', 'width', 'height'].includes(key)
       ? 'emu'
       : key === 'rotation'
         ? 'deg'
         : undefined;
-    all[key] = prop(value, value, { scope: 'local', target: resolved.target, path: key }, unit);
+    const inherited =
+      value === null
+        ? geometrySources.find((source) => readTransform(source.shape)[key] !== null)
+        : undefined;
+    all[key] = prop(
+      inherited ? readTransform(inherited.shape)[key] : value,
+      value,
+      inherited
+        ? {
+            scope: inherited.scope,
+            target: inherited.target,
+            path: `placeholder:${placeholder?.idx ?? '0'}.${key}`,
+          }
+        : value === null
+          ? { scope: 'default', path: 'unresolved-placeholder-geometry' }
+          : { scope: 'local', target: resolved.target, path: key },
+      unit,
+    );
   }
 
   const spPr = directChild(node, 'spPr') ?? first(node, 'spPr');
@@ -738,7 +771,12 @@ export function resolveProperties(
 
   const ph = placeholderOf(node);
   let inheritedFont: ReturnType<typeof readFontFromRPr> = {};
-  let inheritedSource: PropertyValue['source'] | undefined;
+  const inheritedSources: Partial<Record<keyof typeof directFont, PropertyValue['source']>> = {};
+  const inherit = (font: typeof directFont, source: PropertyValue['source']) => {
+    for (const key of Object.keys(font) as (keyof typeof directFont)[])
+      if (inheritedFont[key] === undefined) inheritedSources[key] = source;
+    inheritedFont = { ...font, ...inheritedFont };
+  };
 
   if (!directFont.size || !directFont.family || !directFont.color) {
     // Try layout placeholder shape defRPr / list style, then master txStyles.
@@ -746,21 +784,21 @@ export function resolveProperties(
       const layoutDoc = archive.readXml(chain.layoutPart);
       const layoutShape = findPlaceholderShape(layoutDoc, ph.type, ph.idx);
       if (layoutShape) {
-        const layoutRPr =
-          firstRunRPr(layoutShape) ??
-          defRPrFromLevel(
-            first(layoutShape, 'lstStyle')
-              ? first(requireDefined(first(layoutShape, 'lstStyle')), 'defPPr')
-              : undefined,
-          );
-        const fromLayout = readFontFromRPr(layoutRPr, themeFonts, themeColors);
-        inheritedFont = { ...fromLayout, ...inheritedFont };
-        if (fromLayout.size || fromLayout.family || fromLayout.color) {
-          inheritedSource = {
+        const list = first(layoutShape, 'lstStyle');
+        const paragraph = descendants(node, 'p')[0];
+        const level = Number(attr(paragraph ? first(paragraph, 'pPr') : undefined, 'lvl') ?? 0);
+        const candidates = [
+          firstRunRPr(layoutShape),
+          defRPrFromLevel(list ? directChild(list, `lvl${String(level + 1)}pPr`) : undefined),
+          defRPrFromLevel(list ? directChild(list, 'defPPr') : undefined),
+        ];
+        for (const candidate of candidates) {
+          const fromLayout = readFontFromRPr(candidate, themeFonts, themeColors);
+          inherit(fromLayout, {
             scope: 'layout',
             target: chain.layoutTarget,
-            path: 'placeholder.font',
-          };
+            path: `placeholder.lstStyle.level.${String(level)}.font`,
+          });
         }
       }
     }
@@ -769,27 +807,30 @@ export function resolveProperties(
       const styleKind = styleKindForPlaceholder(ph?.type);
       const level = txStyleLevel(masterDoc, styleKind, 0);
       const fromMaster = readFontFromRPr(defRPrFromLevel(level), themeFonts, themeColors);
-      inheritedFont = { ...fromMaster, ...inheritedFont };
-      if (!inheritedSource && (fromMaster.size || fromMaster.family || fromMaster.color)) {
-        inheritedSource = {
-          scope: 'master',
-          target: chain.masterTarget,
-          path: `textStyles.${styleKind}.level.0.font`,
-        };
-      }
+      inherit(fromMaster, {
+        scope: 'master',
+        target: chain.masterTarget,
+        path: `textStyles.${styleKind}.level.0.font`,
+      });
       // Also match placeholder shape on master.
       if (ph) {
         const masterShape = findPlaceholderShape(masterDoc, ph.type, ph.idx);
         if (masterShape) {
           const masterRPr = firstRunRPr(masterShape);
           const fromMasterShape = readFontFromRPr(masterRPr, themeFonts, themeColors);
-          inheritedFont = { ...fromMasterShape, ...inheritedFont };
+          inherit(fromMasterShape, {
+            scope: 'master',
+            target: chain.masterTarget,
+            path: 'placeholder.font',
+          });
         }
       }
     }
     if (!inheritedFont.family && themeFonts.minor) {
-      inheritedFont = { ...inheritedFont, family: themeFonts.minor };
-      inheritedSource ??= { scope: 'theme', target: 'theme', path: 'fontScheme.minorFont' };
+      inherit(
+        { family: themeFonts.minor },
+        { scope: 'theme', target: 'theme', path: 'fontScheme.minorFont' },
+      );
     }
   }
 
@@ -800,7 +841,7 @@ export function resolveProperties(
       direct !== null
         ? { scope: 'local', target: resolved.target, path: propName }
         : inheritedFont[key] !== undefined
-          ? (inheritedSource ?? { scope: 'default' })
+          ? (inheritedSources[key] ?? { scope: 'default' })
           : { scope: 'default' };
     // Refine path for master font.size
     const refined =
@@ -813,6 +854,10 @@ export function resolveProperties(
     all[propName] = prop(effective, direct, refined, unit);
   };
 
+  all['font.scripts'] = prop(fontDeclarations(archive, node, chain.themePart), null, {
+    scope: 'theme',
+    path: chain.themePart,
+  });
   mergeFont('family', 'font.family');
   mergeFont('size', 'font.size', 'pt');
   mergeFont('weight', 'font.weight');

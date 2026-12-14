@@ -1,3 +1,4 @@
+import { assertWriteSpace } from '../workspace/storage.js';
 import { reserveUndoRevision } from '../workspace/revision.js';
 import { retireOwnedPath, warnCleanup } from '../workspace/cleanup.js';
 import { writeApplyReceipt, type ApplyReceipt } from '../workspace/receipts.js';
@@ -186,6 +187,10 @@ export async function persistWrite(
   changedParts = archive.getDirtyParts(),
 ): Promise<WorkspaceManifest> {
   const root = resolve(workspace);
+  await assertWriteSpace(
+    root,
+    [...archive.parts.values()].reduce((sum, part) => sum + part.data.byteLength, 0),
+  );
   const rev = index.revision;
   const source = sourceDir(root);
   const sourceTmp = `${source}.${randomUUID()}.tmp`;

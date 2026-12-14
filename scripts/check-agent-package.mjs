@@ -408,3 +408,14 @@ console.log(
     ],
   }),
 );
+
+// Localized capability summaries must route to the versioned authority, not retired claims.
+for (const name of ['zh-CN', 'ja', 'ko', 'fr', 'es', 'pt-BR', 'ru']) {
+  const readme = await import('node:fs/promises').then((fs) =>
+    fs.readFile(new URL(`../README.${name}.md`, import.meta.url), 'utf8'),
+  );
+  if (readme.includes('商业版仓库') || readme.includes('EMBEDDED_WORKBOOK_NOT_SYNCHRONIZED'))
+    throw new Error(`Stale capability assertion in README.${name}.md`);
+  if (!readme.includes('docs/native-capabilities.md#chart-workbooks-n04n05'))
+    throw new Error(`Missing authoritative workbook link in README.${name}.md`);
+}

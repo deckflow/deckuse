@@ -525,6 +525,17 @@ export class OpcArchive {
       'application/vnd.openxmlformats-package.relationships+xml',
     );
   }
+  contentTypeNormalizationReport() {
+    return [...this.contentTypes.overrides].flatMap(([partName, contentType]) => {
+      const reason = !this.parts.has(partName)
+        ? 'missing-part'
+        : this.contentTypes.defaults.get(posix.extname(partName).slice(1).toLowerCase()) ===
+            contentType
+          ? 'redundant-default'
+          : undefined;
+      return reason ? [{ partName, contentType, reason }] : [];
+    });
+  }
   private syncContentTypes(): void {
     const doc = parseXml(
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',

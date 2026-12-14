@@ -1,3 +1,5 @@
+import { layoutImpact, instantiatePlaceholders } from './placeholders.js';
+import { animationReferences } from './integrity.js';
 import { planTextReplacement } from './text-replacement.js';
 import { bindConnector, refreshConnectors, affectedShapeIds } from './connectors.js';
 import { structuralMutation } from './structure.js';
@@ -889,6 +891,8 @@ export async function mutate(
       }
     }
     const partUri = addSlide(archive, undefined, layout, command.after);
+    if (command.instantiatePlaceholders && layout)
+      instantiatePlaceholders(archive, partUri, layout);
     if (command.name) {
       const slideDoc = archive.readXml(partUri);
       const content = slideDoc.getElementsByTagNameNS(NS.p, 'cSld').item(0);
@@ -926,10 +930,21 @@ export async function mutate(
       return err('TARGET_NOT_FOUND', `Layout not found: ${command.layout}`, [], {
         target: command.layout,
       });
+    const impact = layoutImpact(archive, slide.partUri, layoutPart);
+    const diagnostics: Diagnostic[] = [
+      {
+        severity: impact.objects.some((o) => o.status !== 'matched') ? 'warning' : 'info',
+        code: 'SLIDE_LAYOUT_IMPACT',
+        message:
+          'Layout relationship rebind does not migrate placeholder contents; use --dry-run to inspect before applying.',
+        details: impact,
+      },
+    ];
     const changed = setSlideLayout(archive, slide.partUri, layoutPart);
     return ok({
       changed,
       slides: [command.slide],
+      diagnostics,
       changedTargets: [`slide:${String(command.slide)}`],
       changedParts: changed ? [slide.partUri] : [],
     });
@@ -1458,6 +1473,17 @@ export async function mutate(
     );
     if (!replaced.ok) return replaced;
   } else if (command.type === 'remove') {
+    const references = animationReferences(doc, new Set(affectedShapeIds(shapeNode)));
+    if (references.length)
+      return err(
+        'INVALID_COMMAND',
+        'Cannot remove shapes referenced by animation or build items',
+        [],
+        {
+          details: { partUri: liveItem.partUri, references },
+          hint: 'Remove or rebind animation dependencies before removing this shape.',
+        },
+      );
     if (liveItem.kind === 'picture')
       detachPictureAndCleanup(archive, liveItem.partUri, doc, shapeNode);
     else if (liveItem.kind === 'video' || liveItem.kind === 'audio')

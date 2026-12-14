@@ -56,7 +56,17 @@ export class Executor {
     }
     const command = parsed.data;
     if (command.type === 'init') {
-      const adapter = this.registry.get(command.format);
+      if (command.format === 'potm' || command.format === 'pptm')
+        return err(
+          'FORMAT_NOT_SUPPORTED',
+          'Macro-enabled presentation templates are not supported; save a macro-free PPTX in PowerPoint.',
+        );
+      if (command.format === 'potx' && command.options?.['fromTemplate'] !== true)
+        return err(
+          'FORMAT_NOT_SUPPORTED',
+          'Use init <template.potx> <workspace> --from-template, or create a presentation from the template in PowerPoint and save as PPTX.',
+        );
+      const adapter = this.registry.get(command.format === 'potx' ? 'pptx' : command.format);
       if (!adapter)
         return err('FORMAT_NOT_SUPPORTED', `No adapter registered for format: ${command.format}`);
       const result = await this.#safely(() => adapter.init(command, this.options.context ?? {}));
