@@ -319,6 +319,9 @@
           "type": "string",
           "const": "status"
         },
+        "storage": {
+          "type": "boolean"
+        },
         "workspaceId": {
           "type": "string",
           "minLength": 1
@@ -3127,6 +3130,9 @@
         "type": {
           "type": "string",
           "const": "addSlide"
+        },
+        "instantiatePlaceholders": {
+          "type": "boolean"
         },
         "after": {
           "type": "integer",

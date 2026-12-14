@@ -150,6 +150,18 @@ describe('deckuse CLI', () => {
     expect(help.stdout).toContain('find          Rank elements with a natural-language query');
   });
 
+  it('rejects conflicting render modes before browser setup', async () => {
+    for (const args of [
+      ['--all', '--since-revision', '1'],
+      ['--pages', '1', '--since-revision', '1'],
+      ['--page', '1', '--all'],
+    ]) {
+      const result = await run(['render', ...args, '--workspace', '/missing', '--json']);
+      expect(result.code).not.toBe(0);
+      expect(result.stdout).toContain('Conflicting render selectors');
+      expect(result.stdout).not.toContain('RENDER_FAILED');
+    }
+  });
   it('provides progressive command and subcommand help', async () => {
     const add = await run(['add', '--help']);
     expect(add).toMatchObject({ code: 0, stderr: '' });
@@ -189,7 +201,7 @@ describe('deckuse CLI', () => {
 
     const renderHelp = await run(['render', '--help']);
     expect(renderHelp).toMatchObject({ code: 0, stderr: '' });
-    expect(renderHelp.stdout).toContain('usage: deckuse render --page <n>');
+    expect(renderHelp.stdout).toContain('usage: deckuse render (--page <n>');
     expect(renderHelp.stdout).toContain('--page <n>');
     expect(renderHelp.stdout).toContain('deck2html');
     expect(renderHelp.stdout).not.toContain('--engine');

@@ -171,6 +171,7 @@ const statusCommandSchema = z
   .object({
     ...commandBase,
     type: z.literal('status'),
+    storage: z.boolean().optional(),
     workspaceId: z.string().min(1),
   })
   .strict();
@@ -458,6 +459,7 @@ const addSlideCommandSchema = z
     ...commandBase,
     ...mutationBase,
     type: z.literal('addSlide'),
+    instantiatePlaceholders: z.boolean().optional(),
     after: z.number().int().nonnegative().optional(),
     /** Layout ref: index, layout:N, slide:N, display name, or basename. */
     layout: z.string().min(1).optional(),

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { workspaceStorage } from './workspace/storage.js';
 import { writeApplyReport } from './apply-report.js';
 import { checkTextAssertions, textAssertionsSchema } from './text-assertions.js';
 import { schemaField } from './schema-field.js';
@@ -868,6 +869,7 @@ const main = async (): Promise<void> => {
           type: 'init',
           workspaceId: resolve(workspace),
           format: extname(source).slice(1).toLowerCase(),
+          options: { fromTemplate: clean.includes('--from-template') },
           source: resolve(source),
         });
       } else if (action === 'new') {
@@ -991,13 +993,19 @@ const main = async (): Promise<void> => {
           outputEnvelope({
             ok: true,
             command: 'deckuse status',
-            data: await readOnlyStatus(workspace, requestIdOpt),
+            data: {
+              ...(await readOnlyStatus(workspace, requestIdOpt)),
+              ...(clean.includes('--storage')
+                ? { storage: await workspaceStorage(workspace) }
+                : {}),
+            },
           });
           return;
         }
         ok = await execute('deckuse status', {
           version: PROTOCOL_VERSION,
           type: 'status',
+          storage: clean.includes('--storage'),
           workspaceId: workspace,
           ...(requestIdOpt ? { requestId: requestIdOpt } : {}),
         });
@@ -1106,6 +1114,7 @@ const main = async (): Promise<void> => {
           ok = await execute('deckuse add slide', {
             ...base,
             type: 'addSlide',
+            instantiatePlaceholders: clean.includes('--instantiate-placeholders'),
             ...(optionFrom(clean, '--after')
               ? { after: Number(optionFrom(clean, '--after')) }
               : {}),
@@ -1936,6 +1945,18 @@ const main = async (): Promise<void> => {
         const pagesRaw = optionFrom(clean, '--pages');
         const all = clean.includes('--all');
         const sinceRevision = optionFrom(clean, '--since-revision');
+        const selectors = [
+          [pageRaw !== undefined, '--page'],
+          [pagesRaw !== undefined, '--pages'],
+          [all, '--all'],
+          [sinceRevision !== undefined, '--since-revision'],
+        ]
+          .filter(([used]) => used)
+          .map(([, flag]) => flag);
+        if (selectors.length > 1)
+          throw new Error(
+            `Conflicting render selectors: ${selectors.join(' and ')}. Use exactly one; for incremental render use --since-revision <rev> --output-dir <dir>.`,
+          );
         const contactSheet = clean.includes('--contact-sheet');
         const reviewNotesPath = optionFrom(clean, '--review-notes');
         if (clean.includes('--review-notes') && !reviewNotesPath)

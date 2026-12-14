@@ -82,6 +82,7 @@ const entries: Record<string, HelpEntry> = {
   <workspace/>              Destination directory (must be absent or empty)
 
 Options:
+  --from-template          For .potx input, create a PPTX instance; original template stays unchanged. Macro templates are refused.
   --json                    Machine-readable envelope
 
 Notes:
@@ -126,6 +127,7 @@ Notes:
     example: 'deckuse status --workspace ./workspace --json',
     details: `Options:
   --workspace <path>        Workspace root (default: nearest .deckuse)
+  --storage                 PPTX logical source/package/history/retirement sizes and write-space estimate; no deletion
   --read-only               Observe live state without locks, recovery, or cleanup
   --request-id <id>         Query a PPTX apply receipt in the live workspace
   --json                    Machine-readable envelope`,
@@ -336,6 +338,7 @@ Run 'deckuse add <slide|shape|paragraph|table|break> --help' for details.`,
   --layout <ref>            Layout ref: index (2), layout:2, slide:N (copy that
                             slide's layout), display name (Blank), or basename
                             (slideLayout2). Omit to inherit anchor/first slide.
+  --instantiate-placeholders Create empty editable page placeholders from the layout; excludes footer/date/page numbers and sample text
   --name <name>             Slide name stored in inventory
   ${WRITE_GLOBALS}`,
   },
@@ -454,6 +457,7 @@ Run 'deckuse set text --help' or 'deckuse set slide-layout --help' for those for
                             or basename (slideLayout2). See list layouts --json.
 
 Notes:
+  --dry-run returns SLIDE_LAYOUT_IMPACT with matches, conflicts, new slots and content status without changing the revision.
   Only updates the slide→layout relationship; slide shapes are preserved.
   Writing layout:* / master:* part contents remains community-gated.
 
@@ -831,11 +835,12 @@ Examples:
       'Scenarios: create, replicate, edit, populate-template, audit, preview-export. DOCX excludes replicate/template. Static fingerprint excludes live workspace/environment state. Contracts are JSON operation schemas; recipe.cli documents shell syntax. Older binaries use same-version skill plus schema --list / --type.',
   },
   render: {
-    usage: 'deckuse render --page <n> [--output <file.png>] [--scale <n>] | --install-browser',
+    usage:
+      'deckuse render (--page <n> | --pages <range> | --all | --since-revision <rev>) [--output-dir <dir>] | --install-browser',
     summary:
       'Convert one slide to HTML (deck2html), screenshot it with Playwright, then delete the HTML staging output.',
     example: 'deckuse render --page 3 --workspace ./workspace --scale 2 --json',
-    details: `Required:
+    details: `Choose exactly one selector (mutually exclusive):
   --page <n>                One-based slide index (exactly one page per call)
 
 Options:
@@ -844,7 +849,7 @@ Options:
   --probe-browser           With --preflight, launch the selected browser and load a trivial page
   --install-browser         Install the matching Playwright Chromium Headless Shell without a workspace
   --all                    Render all pages from one snapshot
-  --since-revision <rev>   PPTX: reuse verified PNGs in the same output directory
+  --since-revision <rev>   PPTX incremental mode; use alone with --output-dir from a prior batch render
   --contact-sheet         PPTX batch: also save contact-sheet.png
   --summary               Return up to ten ranked preview findings and grouped font risks
   --report <file.json>    Save full diagnostics, including per-page font details

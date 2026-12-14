@@ -257,6 +257,21 @@ packages:
     resolution: {integrity: sha512-y7/yvZ2TPAnR9+jnc00klvNNLkJiXFFrQA/hlLCcxA9a2A4zQIOimyFQ9XfwYKiGD1fb5GY8vbKIIgO8d5Tb2A==}
     engines: {node: '>= 20.12.0'}
 
+  '@deckflow/deck2html-darwin-arm64@0.7.1':
+    resolution: {integrity: sha512-lS3aRCp/M4wvoczESC7WUDcmfrG/03uwcFIxc9yt4QDHED9HnzT6Hg3PvEfgMN3gFHA2H8EvyROUduk7l0g8hA==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@deckflow/deck2html-darwin-x64@0.7.1':
+    resolution: {integrity: sha512-BnDTuTO5eRXHpBbaPfrR/1Zq8QTyMRoAH2+AKxbslbUEbT8RkAQXJRfDgiI8JKBWMF3DL4NdHlFWC2jYIY8ocQ==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@deckflow/deck2html-linux-x64@0.7.1':
+    resolution: {integrity: sha512-dDZ/kkdROJRpQUd3LWA/XwqGMji6yJk5HiiC4CmTB/Qw5M4PUmhiQKLE4/dOWJ5N83gDXLpi934zID1hE8HQqw==}
+    cpu: [x64]
+    os: [linux]
+
   '@deckflow/deck2html-win32-x64@0.7.1':
     resolution: {integrity: sha512-+4MiFOSacjZdUrZMjfw5tPXZZVFFDceTxIhzpeOmu5szUJm52g/CV6Gy2ehCFNuE+EfY60y42KDxmW53V0pCWQ==}
     cpu: [x64]
@@ -1806,6 +1821,15 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 1.0.5
 
+  '@deckflow/deck2html-darwin-arm64@0.7.1':
+    optional: true
+
+  '@deckflow/deck2html-darwin-x64@0.7.1':
+    optional: true
+
+  '@deckflow/deck2html-linux-x64@0.7.1':
+    optional: true
+
   '@deckflow/deck2html-win32-x64@0.7.1':
     optional: true
 
@@ -1814,6 +1838,9 @@ snapshots:
       '@deckflow/decktools-sdk': 1.0.0
       jszip: 3.10.2
     optionalDependencies:
+      '@deckflow/deck2html-darwin-arm64': 0.7.1
+      '@deckflow/deck2html-darwin-x64': 0.7.1
+      '@deckflow/deck2html-linux-x64': 0.7.1
       '@deckflow/deck2html-win32-x64': 0.7.1
     transitivePeerDependencies:
       - debug

@@ -28,6 +28,7 @@ export interface ParsedTarget {
   placeholder?: string;
   layout?: string;
   master?: string;
+  theme?: string;
   paragraph?: number;
   run?: number;
   cellRow?: number;
@@ -187,6 +188,12 @@ export function parseTargetPath(raw: string): Result<ParsedTarget> {
   if (!trimmed) return err('INVALID_COMMAND', 'Target path is empty');
   if (trimmed === 'presentation')
     return { ok: true, value: { raw: trimmed, kind: 'presentation' }, diagnostics: [] };
+  if (/^theme:[^/]+$/.test(trimmed))
+    return {
+      ok: true,
+      value: { raw: trimmed, kind: 'theme', theme: trimmed.slice(6) },
+      diagnostics: [],
+    };
   if (trimmed === 'theme')
     return { ok: true, value: { raw: trimmed, kind: 'theme' }, diagnostics: [] };
 
@@ -274,7 +281,13 @@ export function targetPathForItem(index: IndexFile, item: IndexedElement): strin
         ?.replace(/\.xml$/, '') ?? item.partUri;
     return `master:${name}`;
   }
-  if (item.kind === 'theme') return 'theme';
+  if (item.kind === 'theme')
+    return `theme:${
+      item.partUri
+        .split('/')
+        .pop()
+        ?.replace(/\.xml$/, '') ?? ''
+    }`;
   if (item.kind === 'notes') {
     const page =
       (item.slideId ? pages.get(item.slideId) : undefined) ??
@@ -496,12 +509,24 @@ export function resolveTarget(index: IndexFile, raw: string): Result<ResolvedTar
   }
 
   if (parsed.kind === 'theme') {
-    const item = index.elements.find((el) => el.kind === 'theme');
+    const themes = index.elements
+      .filter((el) => el.kind === 'theme')
+      .sort((a, b) => a.partUri.localeCompare(b.partUri));
+    if (!parsed.theme && themes.length > 1)
+      return err(
+        'INVALID_COMMAND',
+        'Theme address is ambiguous; use a unique target from list theme',
+        [],
+        { target: raw },
+      );
+    const item = parsed.theme
+      ? themes.find((el) => el.partUri.split('/').pop() === `${String(parsed.theme)}.xml`)
+      : themes[0];
     if (!item) return err('TARGET_NOT_FOUND', 'Theme not found', [], { target: raw });
     return {
       ok: true,
       value: {
-        target: 'theme',
+        target: targetPathForItem(index, item),
         uid: uidForItem(item),
         item,
         parsed,

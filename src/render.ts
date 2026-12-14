@@ -645,7 +645,7 @@ export async function renderPages(
   options: RenderPagesOptions,
 ): Promise<RenderPagesResult> {
   if ([options.all, options.pages?.length, options.sinceRevision].filter(Boolean).length !== 1)
-    throw new Error('Choose pages or all');
+    throw new Error('Choose exactly one of pages, all, or sinceRevision');
   if (options.scale !== undefined && (!Number.isFinite(options.scale) || options.scale <= 0))
     throw new Error('Invalid render scale');
   if (!options.dependencies?.screenshot || options.contactSheet) await loadPreviewBrowser();

@@ -1,3 +1,5 @@
+import { workspaceStorage, InsufficientWorkspaceSpace } from '../workspace/storage.js';
+import { presentationIntegrity } from './integrity.js';
 import { isWorkspaceExportPathProtected } from '../workspace/export-path.js';
 import fs from 'node:fs';
 import { resolveRef } from 'isomorphic-git';
@@ -366,7 +368,10 @@ const chartDataDiagnostics = (
     }));
 
 const validateArchiveImpl = (archive: OpcArchive, workspace?: string): Diagnostic[] => {
-  const diagnostics: Diagnostic[] = validateReviewParts(archive, 'pptx');
+  const diagnostics: Diagnostic[] = [
+    ...validateReviewParts(archive, 'pptx'),
+    ...presentationIntegrity(archive),
+  ];
   for (const part of archive.parts.keys())
     if (/^\/ppt\/slides\/[^/]+\.xml$/.test(part))
       diagnostics.push(
@@ -527,6 +532,14 @@ const listShapeItems = (index: ReturnType<typeof buildIndex>, partUri: string) =
       name: item.name,
       kind: item.kind,
       role: item.payload?.['placeholder'] ?? item.payload?.['role'],
+      ...(item.payload?.['placeholder']
+        ? {
+            placeholder: {
+              type: item.payload['placeholder'],
+              idx: item.payload['placeholderIdx'] ?? '0',
+            },
+          }
+        : {}),
       bbox: item.transform,
       zOrder: z,
       textPreview: item.text?.slice(0, 80),
@@ -661,10 +674,12 @@ const listResource = (
   return index.elements
     .filter((item) => item.kind === 'theme')
     .map((item) => ({
-      target: 'theme',
+      target: targetPathForItem(index, item),
       uid: uidForItem(item),
       partUri: item.partUri,
       colors: item.payload?.['colors'],
+      colorScheme: item.payload?.['colorScheme'],
+      owners: item.payload?.['owners'],
     }));
 };
 
@@ -810,6 +825,31 @@ export const pptxAdapter: FormatAdapter = {
       const archive = await OpcArchive.openFile(resolve(command.source));
       if (!archive.getPart('/ppt/presentation.xml'))
         return err('VALIDATION_FAILED', 'Not a PPTX presentation');
+      const mainType = archive.getPart('/ppt/presentation.xml')?.mediaType;
+      const templateType =
+        'application/vnd.openxmlformats-officedocument.presentationml.template.main+xml';
+      const presentationType =
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml';
+      const fromTemplate = command.options?.['fromTemplate'] === true;
+      if (mainType?.includes('macroEnabled'))
+        return err(
+          'FORMAT_NOT_SUPPORTED',
+          'Macro-enabled presentation content is not supported by template instantiation.',
+        );
+      if (command.format === 'potx' && (!fromTemplate || mainType !== templateType))
+        return err(
+          'VALIDATION_FAILED',
+          'POTX input must have the macro-free template main content type.',
+        );
+      if (command.format !== 'potx' && mainType === templateType)
+        return err(
+          'VALIDATION_FAILED',
+          'Template main type does not match the PPTX extension; use a .potx file with --from-template.',
+        );
+      if (fromTemplate && command.format === 'potx') {
+        const main = archive.getPart('/ppt/presentation.xml');
+        if (main) archive.setPart(main.name, main.data, presentationType);
+      }
       // Real-world decks (templates, iSlide, etc.) often ship stale app.xml <Slides>.
       // Normalize on import so validate / first writes are not blocked by pre-existing drift.
       if (command.pageSize) {
@@ -1038,6 +1078,7 @@ export const pptxAdapter: FormatAdapter = {
             adapterVersion: manifest.adapterVersion,
             source: manifest.source,
             package: packagePath(workspace),
+            ...(command.storage ? { storage: await workspaceStorage(workspace) } : {}),
             health: await historyHealth(workspace),
             packageStale: await isPackageStale(workspace, manifest),
             elementCount: index.elements.length,
@@ -1337,6 +1378,9 @@ export const pptxAdapter: FormatAdapter = {
               },
             );
           const fromPackage = command.fromPackage === true;
+          const contentTypeNormalization = (
+            fromPackage ? await OpcArchive.openFile(packagePath(workspace)) : archive
+          ).contentTypeNormalizationReport();
           let repacked = false;
           let exportRevision = manifest.revision;
           if (!fromPackage) {
@@ -1416,6 +1460,10 @@ export const pptxAdapter: FormatAdapter = {
               chartData,
               visual,
               valid,
+              contentTypeNormalization: {
+                omittedCount: contentTypeNormalization.length,
+                omissions: contentTypeNormalization,
+              },
               state: 'committed',
               invocationId,
               ...(cleanupWarning ? { warnings: [cleanupWarning] } : {}),
@@ -1819,6 +1867,13 @@ export const pptxAdapter: FormatAdapter = {
                 target: `slide:${String(page + 1)}`,
                 uid: uidForItem(item),
                 slides: [page + 1],
+                ...(command.instantiatePlaceholders
+                  ? {
+                      placeholders: listShapeItems(fresh, item.partUri).filter(
+                        (shape) => shape.role,
+                      ),
+                    }
+                  : {}),
               });
           }
           // Heal pre-existing app.xml drift (and Notes) before the integrity gate.
@@ -1862,6 +1917,24 @@ export const pptxAdapter: FormatAdapter = {
           );
         });
       } catch (cause) {
+        if (cause instanceof InsufficientWorkspaceSpace)
+          return err(
+            'IO_ERROR',
+            cause.message,
+            [
+              {
+                severity: 'error',
+                code: 'INSUFFICIENT_WORKSPACE_SPACE',
+                message: cause.message,
+                details: {
+                  availableBytes: cause.availableBytes,
+                  requiredBytes: cause.requiredBytes,
+                  state: 'not-started',
+                },
+              },
+            ],
+            { details: { state: 'not-started', committed: false } },
+          );
         if (cause instanceof Error && cause.message.startsWith('CONNECTOR_'))
           return err('INVALID_COMMAND', cause.message, [
             {

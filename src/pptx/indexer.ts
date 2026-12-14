@@ -20,7 +20,7 @@ import {
   textOf,
 } from './xml.js';
 
-export const PPTX_INDEX_VERSION = 1;
+export const PPTX_INDEX_VERSION = 2;
 
 const directChild = (node: Element, localName: string): Element | undefined =>
   children(node).find((child) => child.localName === localName);
@@ -308,6 +308,35 @@ export function buildIndex(
           partUri: part.name,
           text: textOf(doc),
           payload: {
+            ...(kind === 'theme'
+              ? {
+                  owners: [...archive.relationships].flatMap(([source, rels]) =>
+                    rels
+                      .filter((r) => r.type === REL.theme && r.resolvedTarget === part.name)
+                      .map(() => ({
+                        partUri: source,
+                        contentType: archive.getPart(source)?.mediaType,
+                      })),
+                  ),
+                  colorScheme: Object.fromEntries(
+                    children(
+                      descendants(doc, 'clrScheme').find((n) => n.namespaceURI === NS.a) ?? doc,
+                    )
+                      .filter((n) => n.namespaceURI === NS.a)
+                      .map((role) => {
+                        const color = children(role)[0];
+                        return [
+                          role.localName,
+                          {
+                            kind: color?.localName,
+                            value: attr(color, 'val'),
+                            ...(attr(color, 'lastClr') ? { lastClr: attr(color, 'lastClr') } : {}),
+                          },
+                        ];
+                      }),
+                  ),
+                }
+              : {}),
             colors: descendants(doc, 'srgbClr')
               .map((n) => attr(n, 'val'))
               .filter((v): v is string => v !== undefined),
