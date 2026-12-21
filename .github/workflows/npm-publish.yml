@@ -35,22 +35,15 @@ jobs:
           pnpm typecheck
           pnpm test
           pnpm check:no-commercial-leak
-          pnpm test:agent-package
-      - name: Pack and install exactly what will be published
+      - name: Pack and check the exact CLI archive for publication
+        env:
+          DECKUSE_PACK_DEST: ${{ runner.temp }}/package
         run: |
           set -euo pipefail
-          test "$(node -p "require('./package.json').name")" = "@deckflow/deckuse"
-          dest="$RUNNER_TEMP/package"
-          mkdir -p "$dest"
-          npm pack --ignore-scripts --pack-destination "$dest"
-          cd "$(mktemp -d)"
-          npm install --no-audit --no-fund --ignore-scripts "$dest"/*.tgz
-          test -s node_modules/@deckflow/deckuse/README.md
-          ./node_modules/.bin/deckuse --version
-          ./node_modules/.bin/deckuse --help
-          ./node_modules/.bin/deckuse skill-path --json > skill.json
-          node -e 'const r = require("./skill.json"); if (!r.ok || !require("fs").existsSync(r.data.skill)) process.exit(1)'
-          test -s node_modules/@deckflow/deckuse/skills/deckuse-export-document/SKILL.md
+          pnpm test:agent-package
+          files=("$DECKUSE_PACK_DEST"/*.tgz)
+          test "${#files[@]}" = 1
+          tar -xOzf "${files[0]}" package/README.md | cmp - packages/cli/README.md
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' && github.ref_type == 'tag'
         with:

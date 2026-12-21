@@ -11,7 +11,7 @@
 
 </div>
 
-[Agent quick start](#agent-quick-start) · [Task skills](https://github.com/deckflow/deckuse/tree/main/skills) · [npm releases](https://www.npmjs.com/package/@deckflow/deckuse?activeTab=versions) · [Issues](https://github.com/deckflow/deckuse/issues)
+[CLI install and examples](packages/cli/README.md) · [Agent quick start](#agent-quick-start) · [Task skills](https://github.com/deckflow/deckuse/tree/main/skills) · [npm releases](https://www.npmjs.com/package/@deckflow/deckuse?activeTab=versions) · [Issues](https://github.com/deckflow/deckuse/issues)
 
 Update a slide title, replace text in a Word document or fill a template locally. Keep the original file, validate structured changes and export an editable copy. For a page count alone, use [DeckProbe](https://github.com/deckflow/deckprobe).
 
@@ -459,6 +459,8 @@ The complete command schema is at `schema/command.schema.json`. The TypeScript p
 - Text replacement can preserve formatting across runs. Unsupported protected ranges are rejected. Use rich-text blocks when explicitly setting multiple styles.
 
 ## Development checks
+
+Run `pnpm build` followed by `pnpm pack:cli` to create the npm archive. The packer copies the [CLI guide](packages/cli/README.md) to `README.md` in a temporary package directory. Run `pnpm test:agent-package` to check the installed archive. Both paths leave the repository README and Git index unchanged.
 
 ```sh
 pnpm format:check

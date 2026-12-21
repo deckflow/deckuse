@@ -60,6 +60,8 @@
     "changeset": "changeset",
     "version-packages": "changeset version",
     "release": "bash scripts/release.sh",
+    "prepack": "node -e \"console.error('Run pnpm pack:cli to include the CLI guide.'); process.exit(1)\"",
+    "pack:cli": "node scripts/pack-cli.mjs",
     "test:agent-package": "node scripts/check-agent-package.mjs",
     "benchmark:pptx-create": "node scripts/benchmark-pptx-create.mjs",
     "benchmark:agent": "node scripts/benchmark-agent-workflow.mjs",

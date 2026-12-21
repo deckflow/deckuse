@@ -1,14 +1,13 @@
 #!/usr/bin/env node
+import assert from 'node:assert/strict';
+import { packCli } from './pack-cli.mjs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtemp, readdir, readFile, writeFile, access, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 const staging = await mkdtemp(join(tmpdir(), 'deckuse-package-check-'));
-const packed = JSON.parse(
-  execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', staging], {
-    encoding: 'utf8',
-  }),
-)[0];
+const output = resolve(process.env.DECKUSE_PACK_DEST ?? staging);
+const packed = await packCli(output);
 execFileSync(
   'npm',
   [
@@ -18,12 +17,18 @@ execFileSync(
     '--no-fund',
     '--cache',
     process.env.DECKUSE_PACKAGE_TEST_CACHE ?? join(staging, 'npm-cache'),
-    join(staging, packed.filename),
+    join(output, packed.filename),
   ],
   { cwd: staging, stdio: 'inherit' },
 );
 const root = join(staging, 'node_modules/@deckflow/deckuse');
+assert.deepEqual(
+  await readFile(join(root, 'README.md')),
+  await readFile(new URL('../packages/cli/README.md', import.meta.url)),
+  'Installed README must match the CLI guide',
+);
 for (const asset of [
+  'skills/deckuse-export-document/SKILL.md',
   'assets/default.pptx',
   'assets/default.docx',
   'schema/command.schema.json',
@@ -75,6 +80,8 @@ function cli(args) {
   );
 }
 const bin = join(staging, 'node_modules/.bin/deckuse');
+assert.match(execFileSync(bin, ['--version'], { encoding: 'utf8' }), /deckuse /);
+assert.match(execFileSync(bin, ['--help'], { encoding: 'utf8' }), /deckuse/);
 const handoff = JSON.parse(execFileSync(bin, ['skill-path', '--json'], { encoding: 'utf8' })).data;
 if (
   handoff.cli !== (await realpath(bin)) ||
@@ -372,8 +379,14 @@ if (slides.length !== 2) throw new Error('Expected two slides');
 const shapes = cli(['list', 'shapes', '--slide', '2', '--workspace', ws]);
 if (!JSON.stringify(shapes).includes('Editable details')) throw new Error('Recipe text missing');
 const exported = join(staging, 'out.pptx');
-cli(['export', exported, '--workspace', ws]);
-await access(exported);
+function verifyExport(workspace, path) {
+  const result = cli(['export', path, '--workspace', workspace]);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.valid, true);
+  assert.equal(result.data.output, path);
+}
+verifyExport(ws, exported);
+assert.ok((await readFile(exported)).length > 0);
 const help = execFileSync(process.execPath, [join(root, 'dist/bin.js'), 'apply', '--help'], {
   encoding: 'utf8',
 });
@@ -389,7 +402,10 @@ const doc = join(staging, 'word');
 cli(['new', doc, '--format', 'docx']);
 cli(['add', 'paragraph', '--workspace', doc, '--text', 'Package smoke']);
 if (!cli(['status', '--workspace', doc]).data.valid) throw new Error('Invalid packaged DOCX');
-cli(['export', join(staging, 'out.docx'), '--workspace', doc]);
+assert.equal(cli(['validate', '--workspace', doc]).data.valid, true);
+const wordOutput = join(staging, 'out.docx');
+verifyExport(doc, wordOutput);
+assert.ok((await readFile(wordOutput)).length > 0);
 console.log(
   JSON.stringify({
     ok: true,
@@ -397,6 +413,7 @@ console.log(
     staging,
     timeToOperationsMs,
     checks: [
+      'CLI README',
       'resources',
       'skill links',
       'command discovery',

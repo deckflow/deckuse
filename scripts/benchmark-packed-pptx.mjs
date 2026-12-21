@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { packCli } from './pack-cli.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -16,11 +17,7 @@ const sourceDirty = Boolean(
 );
 const root = await mkdtemp(join(tmpdir(), 'deckuse-packed-benchmark-'));
 try {
-  const [tarball] = JSON.parse(
-    execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', root], {
-      encoding: 'utf8',
-    }),
-  );
+  const tarball = await packCli(root);
   const packedBytes = await readFile(join(root, tarball.filename));
   const integrity = 'sha512-' + createHash('sha512').update(packedBytes).digest('base64');
   if (integrity !== tarball.integrity) throw new Error('npm pack integrity mismatch');
