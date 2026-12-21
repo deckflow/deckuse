@@ -1,6 +1,6 @@
 name: Office to HTML conversion
 description: Report a deck2html installation, conversion or preview issue in DeckUse.
-title: "[deck2html] "
+title: '[deck2html] '
 body:
   - type: markdown
     attributes:
