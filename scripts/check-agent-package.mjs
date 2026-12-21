@@ -91,9 +91,9 @@ const bin = join(staging, 'node_modules/.bin/deckuse');
 assert.equal(packed.name, 'deckuse');
 // Run the documented API from the consumer directory, outside the checkout.
 const guide = await readFile(join(root, 'README.md'), 'utf8');
-const example = guide.match(/## JavaScript API[\s\S]*?```js\n([\s\S]*?)\n```/);
-assert.ok(example, 'Missing JavaScript example');
-execFileSync(process.execPath, ['--input-type=module', '--eval', example[1]], { cwd: staging });
+const jsExample = guide.match(/## JavaScript API[\s\S]*?```js\n([\s\S]*?)\n```/);
+assert.ok(jsExample, 'Missing JavaScript example');
+execFileSync(process.execPath, ['--input-type=module', '--eval', jsExample[1]], { cwd: staging });
 const verified = JSON.parse(
   execFileSync(bin, ['validate', '--workspace', './js-slides', '--expect-slides', '1', '--json'], {
     cwd: staging,
