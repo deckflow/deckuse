@@ -690,7 +690,7 @@ const main = async (): Promise<void> => {
           ok: true,
           command: 'deckuse skill-path',
           data: {
-            package: '@deckflow/deckuse',
+            package: 'deckuse',
             cli,
             version,
             edition: EDITION,

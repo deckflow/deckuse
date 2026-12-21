@@ -26,6 +26,8 @@ try {
     'npm',
     [
       'install',
+      '--prefix',
+      root,
       '--ignore-scripts',
       '--no-audit',
       '--no-fund',
@@ -36,7 +38,7 @@ try {
     { cwd: root, stdio: 'inherit' },
   );
   const installMs = performance.now() - startInstall;
-  const binary = join(root, 'node_modules/@deckflow/deckuse/dist/bin.js');
+  const binary = join(root, 'node_modules/deckuse/dist/bin.js');
   const ops = join(root, 'create.json');
   const edit = join(root, 'edit.json');
   const generationStart = performance.now();

@@ -1,6 +1,6 @@
 # Deckuse architecture
 
-Deckuse is a schema-first document automation library published as `@deckflow/deckuse`. Internal modules under `src/` own distinct responsibilities: `src/core` owns the versioned wire contract, validation, results, diagnostics, adapter registry, and dispatch; `src/workspace` owns shared workspace infrastructure (Git history, write locks, operation logs, metadata paths). Format modules (`src/pptx`, `src/docx`, …) implement `FormatAdapter`; the CLI is only a JSON-in/JSON-out transport and does not define a second contract.
+Deckuse is a schema-first document automation library published as `deckuse`. Internal modules under `src/` own distinct responsibilities: `src/core` owns the versioned wire contract, validation, results, diagnostics, adapter registry, and dispatch; `src/workspace` owns shared workspace infrastructure (Git history, write locks, operation logs, metadata paths). Format modules (`src/pptx`, `src/docx`, …) implement `FormatAdapter`; the CLI is only a JSON-in/JSON-out transport and does not define a second contract.
 
 ## Canonical model: OOXML plus derived indexes
 

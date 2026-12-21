@@ -15,7 +15,18 @@ const cliReadme = join(root, 'packages/cli/README.md');
 export async function packCli(destination) {
   const output = resolve(destination);
   const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-  assert.equal(manifest.name, '@deckflow/deckuse');
+  assert.equal(manifest.name, 'deckuse');
+  assert.equal(manifest.publishConfig?.registry, 'https://registry.npmjs.org/');
+  assert.equal(manifest.publishConfig?.access, 'public');
+  assert.equal(manifest.bin?.deckuse, './dist/bin.js');
+  assert.equal(manifest.exports?.['.']?.import, './dist/index.js');
+  assert.equal(manifest.exports?.['./bin']?.import, manifest.bin.deckuse);
+  assert.equal(manifest.exports?.['./schema/command.json'], './schema/command.schema.json');
+  for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+    for (const name of Object.keys(manifest[field] ?? {})) {
+      assert.doesNotMatch(name, /^(?:@[^/]+\/)?deckuse$/, 'Do not ship a forwarding dependency');
+    }
+  }
   const stage = await mkdtemp(join(tmpdir(), 'deckuse-cli-pack-'));
   try {
     // The checkout-only guard prevents publishing the long repository README by mistake.
@@ -35,6 +46,7 @@ export async function packCli(destination) {
     );
     assert.equal(packed.name, manifest.name);
     assert.equal(packed.version, manifest.version);
+    assert.equal(packed.filename, `deckuse-${manifest.version}.tgz`);
     assert.deepEqual(
       packed.files.map((file) => file.path).filter((path) => /^readme(?:\.[^/]+)?$/i.test(path)),
       ['README.md'],

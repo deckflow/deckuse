@@ -44,7 +44,7 @@ run_npm() {
   ' "$@"
 }
 
-spec="@deckflow/deckuse@$version"
+spec="deckuse@$version"
 resolved=$(run_npm 30000 view "$spec" version --cache "$cache" --logs-max=0 --no-update-notifier --fetch-retries=0) || {
   code=$?
   printf 'npm version lookup failed (status %s, cache %s).\n' "$code" "$cache" >&2
@@ -55,7 +55,7 @@ if ! node -e 'process.exit(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]
   printf 'Expected one exact version for %s (cache %s).\n' "$spec" "$cache" >&2
   exit 2
 fi
-spec="@deckflow/deckuse@$resolved"
+spec="deckuse@$resolved"
 run_npm 180000 install --prefix "$job" --cache "$cache" --logs-max=0 --no-update-notifier \
   --fetch-retries=0 --ignore-scripts --no-audit --no-fund --save-exact "$spec" >&2 || {
   code=$?

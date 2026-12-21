@@ -1,4 +1,4 @@
-# DeckUse CLI
+# DeckUse CLI and JavaScript API
 
 Create or edit a PowerPoint presentation or Word document on your machine. Work in a versioned directory, validate the changes and export an editable PPTX or DOCX copy.
 
@@ -6,10 +6,10 @@ Create or edit a PowerPoint presentation or Word document on your machine. Work 
 
 ## Install
 
-Use Node.js 20.19 or later, Git and a writable directory. Install `@deckflow/deckuse` to get the `deckuse` command. The unscoped npm alias is deprecated.
+Use Node.js 20.19 or later, Git and a writable directory. Install `deckuse` for the CLI or [use the same package in JavaScript](#javascript-api).
 
 ```sh
-npm install -g @deckflow/deckuse
+npm install -g deckuse
 deckuse --version
 deckuse --help
 deckuse skill-path --json
@@ -46,6 +46,21 @@ deckuse export ./results.docx --workspace ./word --json
 deckuse init ./results.docx ./check-word --json
 deckuse validate --workspace ./check-word --json
 ```
+
+## JavaScript API
+
+For Node.js projects, install the package in your project directory with `npm install deckuse`. It includes the CLI, JavaScript API, TypeScript declarations and the JSON command schema. The CLI and API share a version and work on the same local workspace.
+
+Save this as `create.mjs` and run `node create.mjs` from a writable directory where `js-slides` does not yet exist.
+
+```js
+import { createPresentation } from 'deckuse';
+
+const result = await createPresentation('./js-slides');
+if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+```
+
+Run `npx deckuse validate --workspace ./js-slides --expect-slides 1 --json`. Expect `ok: true` and `data.valid: true`. To use the same command protocol in an application, import `runCommand` from `deckuse` and resolve the schema at `deckuse/schema/command.json`.
 
 ## Check results in automation
 

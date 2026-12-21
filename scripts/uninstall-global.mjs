@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Remove the globally linked @deckflow/deckuse (from install:global).
+ * Remove the globally linked deckuse (from install:global).
  */
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
@@ -11,7 +11,7 @@ for (const key of Object.keys(env)) {
 }
 
 // cwd outside the repo so npm does not load pnpm-only keys from ./.npmrc
-const result = spawnSync('npm', ['unlink', '-g', '@deckflow/deckuse'], {
+const result = spawnSync('npm', ['unlink', '-g', 'deckuse'], {
   cwd: homedir(),
   stdio: 'inherit',
   shell: process.platform === 'win32',
