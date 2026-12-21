@@ -1,5 +1,12 @@
 # @deckflow/deckuse
 
+## 1.9.10
+
+- Validate animation dependencies, object IDs, placeholder types, transition sounds and timing before delivery.
+- Instantiate templates, create placeholders and preview layout changes. Inspect inherited geometry, fonts and theme roles. Report export normalization and workspace storage requirements.
+- Correct render selector errors and localized capability guidance.
+- Include a CLI guide with PPTX and DOCX examples in the npm package. Add the `deckuse-export-document` skill to validate workspaces and verify exported documents.
+
 ## 1.9.9
 
 - Add native grouping/ungrouping, attached connector endpoints, custom path geometry, linear gradients, physical table row heights and region merge/unmerge commands.
