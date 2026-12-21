@@ -1,6 +1,6 @@
 {
   "name": "@deckflow/deckuse",
-  "description": "Canonical Deckuse CLI for editable PowerPoint and Word documents with a bundled agent Skill.",
+  "description": "Create and edit PowerPoint and Word files locally. Apply JSON changes, validate revisions and export editable PPTX and DOCX files.",
   "version": "1.9.9",
   "license": "AGPL-3.0",
   "type": "module",
@@ -89,11 +89,22 @@
     "type": "git",
     "url": "git+https://github.com/deckflow/deckuse.git"
   },
-  "homepage": "https://github.com/deckflow/deckuse#readme",
+  "homepage": "https://github.com/deckflow/deckuse#agent-quick-start",
   "optionalDependencies": {
     "@fortawesome/fontawesome-free": "6.5.2",
     "echarts": "5.5.1",
     "playwright-core": "^1.62.1",
     "tailwindcss": "3.4.17"
-  }
+  },
+  "keywords": [
+    "deckuse",
+    "deckflow",
+    "cli",
+    "pptx",
+    "docx",
+    "powerpoint",
+    "word",
+    "document-editing",
+    "agent-skills"
+  ]
 }

@@ -1,0 +1,102 @@
+name: Verify and publish @deckflow/deckuse
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.6.3
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Check agent instructions
+        run: |
+          grep -Fx 'name: deckuse-export-document' skills/deckuse-export-document/SKILL.md
+          grep -q 'deckuse-export-document/SKILL.md' skills/README.md
+      - name: Check release candidate
+        if: github.ref_type == 'tag'
+        run: |
+          pnpm format:check
+          pnpm lint
+          pnpm typecheck
+          pnpm test
+          pnpm check:no-commercial-leak
+          pnpm test:agent-package
+      - name: Pack and install exactly what will be published
+        run: |
+          set -euo pipefail
+          test "$(node -p "require('./package.json').name")" = "@deckflow/deckuse"
+          dest="$RUNNER_TEMP/package"
+          mkdir -p "$dest"
+          npm pack --ignore-scripts --pack-destination "$dest"
+          cd "$(mktemp -d)"
+          npm install --no-audit --no-fund --ignore-scripts "$dest"/*.tgz
+          test -s node_modules/@deckflow/deckuse/README.md
+          ./node_modules/.bin/deckuse --version
+          ./node_modules/.bin/deckuse --help
+          ./node_modules/.bin/deckuse skill-path --json > skill.json
+          node -e 'const r = require("./skill.json"); if (!r.ok || !require("fs").existsSync(r.data.skill)) process.exit(1)'
+          test -s node_modules/@deckflow/deckuse/skills/deckuse-export-document/SKILL.md
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/package/*.tgz
+          if-no-files-found: error
+          retention-days: 5
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'deckflow/deckuse'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: npm-deckuse
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          check-latest: true
+          package-manager-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+      - name: Verify tag and registry state, then publish via npm OIDC
+        run: |
+          set -euo pipefail
+          files=(*.tgz)
+          test "${#files[@]}" = 1
+          archive="${files[0]}"
+          tar -xOzf "$archive" package/package.json > manifest.json
+          name="$(node -p "require('./manifest.json').name")"
+          version="$(node -p "require('./manifest.json').version")"
+          test "$name" = '@deckflow/deckuse'
+          test "$GITHUB_REF_NAME" = "v$version"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          endpoint="https://registry.npmjs.org/$name/$version"
+          code="$(curl -sS --retry 2 -o published.json -w '%{http_code}' "$endpoint")"
+          digest="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+          if [[ "$code" == 200 ]]; then
+            test "$(node -p "require('./published.json').dist.integrity")" = "$digest"
+            echo "$name@$version already published with this digest."
+            exit 0
+          fi
+          test "$code" = 404
+          npm publish "$archive" --access public --provenance --ignore-scripts --registry=https://registry.npmjs.org/
+          curl -fsS --retry 5 --retry-all-errors "$endpoint" -o published.json
+          test "$(node -p "require('./published.json').dist.integrity")" = "$digest"

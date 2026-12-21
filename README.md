@@ -11,6 +11,12 @@
 
 </div>
 
+[Agent quick start](#agent-quick-start) · [Task skills](https://github.com/deckflow/deckuse/tree/main/skills) · [npm releases](https://www.npmjs.com/package/@deckflow/deckuse?activeTab=versions) · [Issues](https://github.com/deckflow/deckuse/issues)
+
+Update a slide title, replace text in a Word document or fill a template locally. Keep the original file, validate structured changes and export an editable copy. For a page count alone, use [DeckProbe](https://github.com/deckflow/deckprobe).
+
+Use Node.js 20.19+ and Git in a writable directory. Install `@deckflow/deckuse` to get the `deckuse` command. Package downloads need network access. Structural edits run locally. Check preview dependencies separately with `deckuse render --preflight --json`.
+
 Deckuse is a local-first, schema-driven Office document automation engine for coding agents. It turns document editing into an explicit, reviewable workflow: open a versioned workspace, inspect and target its structure, apply JSON commands, validate the result, and export a new document.
 
 PPTX and DOCX are implemented (**protocol 2.0**). See the [community capabilities](https://github.com/deckflow/deckuse/blob/main/docs/edition.md). XLSX, Keynote, and Numbers adapters deliberately return `FORMAT_NOT_IMPLEMENTED`; they are not supported editing targets yet.
@@ -54,6 +60,8 @@ will actually run.
 npm install --cache ./.npm-cache @deckflow/deckuse
 ./node_modules/.bin/deckuse skill-path --json
 ```
+
+You should get `ok: true` and the path to the installed skill. Use `--version` and `--help` with the same binary. On failure, check the package name and Node version before retrying. For a complete file example, [create and export a presentation](#create-an-editable-pptx-from-the-installed-example).
 
 Read the absolute file in `data.nextAction.path`. For an existing installation,
 run the same command with that installed binary. Managed jobs can use the
