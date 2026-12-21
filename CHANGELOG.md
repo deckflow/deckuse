@@ -1,5 +1,9 @@
 # @deckflow/deckuse
 
+## 1.9.11
+
+- Show the CLI guide on npm by including only one root README in the package. The translated repository guides remain available on GitHub.
+
 ## 1.9.10
 
 - Validate animation dependencies, object IDs, placeholder types, transition sounds and timing before delivery.

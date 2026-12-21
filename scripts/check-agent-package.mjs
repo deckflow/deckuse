@@ -8,10 +8,13 @@ import { dirname, join, resolve } from 'node:path';
 const staging = await mkdtemp(join(tmpdir(), 'deckuse-package-check-'));
 const output = resolve(process.env.DECKUSE_PACK_DEST ?? staging);
 const packed = await packCli(output);
+await writeFile(join(staging, 'package.json'), '{"private":true}\n');
 execFileSync(
   'npm',
   [
     'install',
+    '--prefix',
+    staging,
     '--ignore-scripts',
     '--no-audit',
     '--no-fund',
@@ -22,6 +25,11 @@ execFileSync(
   { cwd: staging, stdio: 'inherit' },
 );
 const root = join(staging, 'node_modules/@deckflow/deckuse');
+assert.deepEqual(
+  (await readdir(root)).filter((name) => /^readme(?:\.|$)/i.test(name)),
+  ['README.md'],
+  'An additional root README can override the CLI guide on npm',
+);
 assert.deepEqual(
   await readFile(join(root, 'README.md')),
   await readFile(new URL('../packages/cli/README.md', import.meta.url)),
@@ -413,7 +421,7 @@ console.log(
     staging,
     timeToOperationsMs,
     checks: [
-      'CLI README',
+      'CLI guide as the only root README',
       'resources',
       'skill links',
       'command discovery',

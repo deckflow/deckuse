@@ -1,7 +1,7 @@
 {
   "name": "@deckflow/deckuse",
   "description": "Create and edit PowerPoint and Word files locally. Apply JSON changes, validate revisions and export editable PPTX and DOCX files.",
-  "version": "1.9.10",
+  "version": "1.9.11",
   "license": "AGPL-3.0",
   "type": "module",
   "private": false,

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,11 +18,11 @@ export async function packCli(destination) {
   assert.equal(manifest.name, '@deckflow/deckuse');
   const stage = await mkdtemp(join(tmpdir(), 'deckuse-cli-pack-'));
   try {
-    const translations = (await readdir(root)).filter((name) => /^README\..+\.md$/.test(name));
     // The checkout-only guard prevents publishing the long repository README by mistake.
     delete manifest.scripts.prepack;
     await writeFile(join(stage, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
-    for (const name of ['LICENSE', ...manifest.files, ...translations]) {
+    // npm can select a translated repository README over the CLI guide on its package page.
+    for (const name of ['LICENSE', ...manifest.files]) {
       await cp(join(root, name), join(stage, name), { recursive: true });
     }
     await cp(cliReadme, join(stage, 'README.md'));
@@ -35,6 +35,11 @@ export async function packCli(destination) {
     );
     assert.equal(packed.name, manifest.name);
     assert.equal(packed.version, manifest.version);
+    assert.deepEqual(
+      packed.files.map((file) => file.path).filter((path) => /^readme(?:\.[^/]+)?$/i.test(path)),
+      ['README.md'],
+      'Only the CLI guide may appear as a root README in the npm archive',
+    );
     const bytes = execFileSync('tar', [
       '-xOzf',
       join(output, packed.filename),
