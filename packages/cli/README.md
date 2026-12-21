@@ -64,3 +64,7 @@ npx skills add deckflow/deckuse --skill deckuse-export-document
 ```
 
 For selectors, JSON batches and supported editing operations, see the [repository guide](https://github.com/deckflow/deckuse#cli-workflow).
+
+## Report a conversion problem
+
+For [`@deckflow/deck2html`](https://www.npmjs.com/package/@deckflow/deck2html) issues encountered in DeckUse, use the [conversion issue form](https://github.com/deckflow/deckuse/issues/new?template=deck2html.yml). Include the versions, file type and steps. Keep licenses, keys and private documents out of the report.

@@ -414,6 +414,8 @@ Deckuse gives the agent stable references, selectors, transactions, validation, 
 - `monitor` for live HTML preview (`monitor start|status|stop`; use `--port 0` for an ephemeral port) and `render` for single-slide PNG screenshots (`--scale` supported; deck2html + Playwright). `deckuse schema` prints command JSON Schema; `deckuse measure` estimates text box size heuristically.
 - Preservation of unknown parts and untouched nodes. ZIP files are recompressed, so fidelity is defined by uncompressed data for untouched entries rather than ZIP byte identity.
 
+[Report a DeckUse conversion issue](https://github.com/deckflow/deckuse/issues/new?template=deck2html.yml). Include your OS, versions and a sanitized example. Omit license keys and private files.
+
 Agent quick reference: [docs/agent-cookbook.md](https://github.com/deckflow/deckuse/blob/main/docs/agent-cookbook.md).
 
 ## DOCX capabilities

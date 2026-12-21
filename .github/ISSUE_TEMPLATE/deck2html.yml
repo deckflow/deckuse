@@ -1,0 +1,29 @@
+name: Office to HTML conversion
+description: Report a deck2html installation, conversion or preview issue in DeckUse.
+title: "[deck2html] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is public. Use a synthetic example. Never share license files, API keys, signed links, private paths or customer documents.
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the OS, CPU architecture, Node.js, DeckUse and @deckflow/deck2html versions if known.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+      description: Include the file type, execution mode and a sanitized command or steps.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual output
+      description: Include any relevant warning or error with private details removed.
+    validations:
+      required: true
