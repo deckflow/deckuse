@@ -11,7 +11,7 @@
 
 </div>
 
-[`@deckflow/deckuse`](https://www.npmjs.com/package/@deckflow/deckuse) · [Skills](https://github.com/deckflow/deckuse/tree/main/skills) · [Issues](https://github.com/deckflow/deckuse/issues)
+[`deckuse`](https://www.npmjs.com/package/deckuse) · [Skills](https://github.com/deckflow/deckuse/tree/main/skills) · [Issues](https://github.com/deckflow/deckuse/issues)
 
 > Partial translation. See the [English README](https://github.com/deckflow/deckuse/blob/main/README.md) for current capabilities and installation.
 
@@ -48,7 +48,7 @@ Ele preserva, sempre que possível, XML não modificado e partes desconhecidas d
 Requisitos: Node.js 20.19.0 ou posterior.
 
 ```sh
-npm install -g @deckflow/deckuse
+npm install -g deckuse
 ```
 
 Este comando instala globalmente a CLI `deckuse`.

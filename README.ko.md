@@ -11,7 +11,7 @@
 
 </div>
 
-[`@deckflow/deckuse`](https://www.npmjs.com/package/@deckflow/deckuse) · [Skills](https://github.com/deckflow/deckuse/tree/main/skills) · [Issues](https://github.com/deckflow/deckuse/issues)
+[`deckuse`](https://www.npmjs.com/package/deckuse) · [Skills](https://github.com/deckflow/deckuse/tree/main/skills) · [Issues](https://github.com/deckflow/deckuse/issues)
 
 > Partial translation. See the [English README](https://github.com/deckflow/deckuse/blob/main/README.md) for current capabilities and installation.
 
@@ -48,7 +48,7 @@ Every successful write automatically commits a Git revision, updates `operations
 요구 사항: Node.js 20.19.0 이상.
 
 ```sh
-npm install -g @deckflow/deckuse
+npm install -g deckuse
 ```
 
 이 명령은 `deckuse` CLI를 전역으로 설치합니다.

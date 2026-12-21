@@ -46,6 +46,11 @@ it('packs the CLI guide without changing the working or staged README', async ()
       encoding: 'utf8',
     }),
   );
+  expect(published.name).toBe('deckuse');
+  expect(packed.filename).toBe(`deckuse-${published.version}.tgz`);
+  expect(published.bin.deckuse).toBe('./dist/bin.js');
+  expect(published.exports['.'].import).toBe('./dist/index.js');
+  expect(published.exports['./schema/command.json']).toBe('./schema/command.schema.json');
   expect(published.scripts.prepack).toBeUndefined();
   const bytes = execFileSync(
     'tar',
@@ -57,7 +62,9 @@ it('packs the CLI guide without changing the working or staged README', async ()
   expect(bytes).toBe(await readFile(guide, 'utf8'));
   expect(bytes).not.toBe(working);
   expect(bytes).toContain('https://github.com/deckflow/deckuse#readme');
-  expect(bytes).toContain('npm install -g @deckflow/deckuse');
+  expect(bytes).toContain('npm install -g deckuse');
+  expect(bytes).toContain("import { createPresentation } from 'deckuse'");
+  expect(bytes).not.toMatch(/@[^/\s]+\/deckuse\b/);
   expect(working).toContain('packages/cli/README.md');
   expect(working).toContain('https://github.com/deckflow/deckuse/blob/main/docs/edition.md');
   expect(await readFile(join(packageDir, guide), 'utf8')).toBe(bytes);
@@ -67,6 +74,8 @@ it('packs the CLI guide without changing the working or staged README', async ()
   for (const path of (await readdir('.')).filter((name) => /^README(?:\..+)?\.md$/.test(name))) {
     const content = await readFile(path, 'utf8');
     expect(content).toContain(`[![Node.js ${minimum}+]`);
+    expect(content).toContain('npm install -g deckuse');
+    expect(content).not.toMatch(/@[^/\s]+\/deckuse\b/);
     expect(content.split('Node.js ' + minimum)).toHaveLength(3);
   }
 }, 20000);

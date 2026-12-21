@@ -11,7 +11,7 @@
 
 </div>
 
-[`@deckflow/deckuse`](https://www.npmjs.com/package/@deckflow/deckuse) · [Skills](https://github.com/deckflow/deckuse/tree/main/skills) · [Issues](https://github.com/deckflow/deckuse/issues)
+[`deckuse`](https://www.npmjs.com/package/deckuse) · [Skills](https://github.com/deckflow/deckuse/tree/main/skills) · [Issues](https://github.com/deckflow/deckuse/issues)
 
 > Partial translation. See the [English README](https://github.com/deckflow/deckuse/blob/main/README.md) for current capabilities and installation.
 
@@ -54,7 +54,7 @@ Deckuse 会尽可能保留未修改的 XML 和未知的包部件。它不是完�
 需要 Node.js 20.19.0 或更高版本。
 
 ```sh
-npm install -g @deckflow/deckuse
+npm install -g deckuse
 ```
 
 该命令会全局安装 `deckuse` CLI。

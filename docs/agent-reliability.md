@@ -117,10 +117,10 @@ These fields describe the same workspace counter but are deliberately different
 serialization contracts; do not compare them directly with `===`. History has no
 single current envelope revision. No manifest/history migration is required.
 
-Use the exported `revisionAsNumber` from `@deckflow/deckuse` for numeric comparison:
+Use the exported `revisionAsNumber` from `deckuse` for numeric comparison:
 
 ```js
-import { revisionAsNumber } from '@deckflow/deckuse';
+import { revisionAsNumber } from 'deckuse';
 const sameRevision =
   revisionAsNumber(response.revision) === revisionAsNumber(response.data.revision);
 ```

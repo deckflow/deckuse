@@ -11,11 +11,11 @@
 
 </div>
 
-[CLI install and examples](packages/cli/README.md) · [Agent quick start](#agent-quick-start) · [Task skills](https://github.com/deckflow/deckuse/tree/main/skills) · [npm releases](https://www.npmjs.com/package/@deckflow/deckuse?activeTab=versions) · [Issues](https://github.com/deckflow/deckuse/issues)
+[CLI and JavaScript guide](packages/cli/README.md) · [Agent quick start](#agent-quick-start) · [Task skills](https://github.com/deckflow/deckuse/tree/main/skills) · [npm releases](https://www.npmjs.com/package/deckuse?activeTab=versions) · [Issues](https://github.com/deckflow/deckuse/issues)
 
 Update a slide title, replace text in a Word document or fill a template locally. Keep the original file, validate structured changes and export an editable copy. For a page count alone, use [DeckProbe](https://github.com/deckflow/deckprobe).
 
-Use Node.js 20.19+ and Git in a writable directory. Install `@deckflow/deckuse` to get the `deckuse` command. Package downloads need network access. Structural edits run locally. Check preview dependencies separately with `deckuse render --preflight --json`.
+Use Node.js 20.19+ and Git in a writable directory. Install `deckuse` for the CLI, JavaScript API, TypeScript declarations and command schema. Package downloads need network access. Structural edits run locally. Check preview dependencies separately with `deckuse render --preflight --json`.
 
 Deckuse is a local-first, schema-driven Office document automation engine for coding agents. It turns document editing into an explicit, reviewable workflow: open a versioned workspace, inspect and target its structure, apply JSON commands, validate the result, and export a new document.
 
@@ -57,7 +57,7 @@ Install the canonical package, then read the bundled Skill from the CLI you
 will actually run.
 
 ```sh
-npm install --cache ./.npm-cache @deckflow/deckuse
+npm install --cache ./.npm-cache deckuse
 ./node_modules/.bin/deckuse skill-path --json
 ```
 
@@ -65,7 +65,7 @@ You should get `ok: true` and the path to the installed skill. Use `--version` a
 
 Read the absolute file in `data.nextAction.path`. For an existing installation,
 run the same command with that installed binary. Managed jobs can use the
-bootstrap below with `--handoff-json`. The unscoped package is deprecated.
+bootstrap below with `--handoff-json`.
 
 ## Install in a managed agent job
 
@@ -87,17 +87,17 @@ the example below.
 Run this in a fresh directory with a writable npm cache. The installed binary and example come from the same package version.
 
 ```sh
-npm install --cache ./.npm-cache @deckflow/deckuse
+npm install --cache ./.npm-cache deckuse
 set -e
 deckuse_cli=./node_modules/.bin/deckuse
 "$deckuse_cli" agent-context --format pptx --scenario create --json
 "$deckuse_cli" new ./example-workspace --blank --json
-"$deckuse_cli" apply --workspace ./example-workspace --input ./node_modules/@deckflow/deckuse/skills/deckuse/examples/create-blank-pptx.json --request-id create-1 --expect-revision 1 --json
+"$deckuse_cli" apply --workspace ./example-workspace --input ./node_modules/deckuse/skills/deckuse/examples/create-blank-pptx.json --request-id create-1 --expect-revision 1 --json
 "$deckuse_cli" validate --workspace ./example-workspace --json
 "$deckuse_cli" export ./example.pptx --workspace ./example-workspace --json
 ```
 
-The example contains CLI apply operations. For first drafts, `data.applyContract` gives units, common enum values and directly usable operations. Request `--include-schema` when you need the protocol contract. Export and structural validation work without a browser. For structural-only installs, use `npm install --omit=optional @deckflow/deckuse`. Install with optional dependencies enabled to add preview support. For optional preview, use `render --preflight --json` to check converter and browser setup.
+The example contains CLI apply operations. For first drafts, `data.applyContract` gives units, common enum values and directly usable operations. Request `--include-schema` when you need the protocol contract. Export and structural validation work without a browser. For structural-only installs, use `npm install --omit=optional deckuse`. Install with optional dependencies enabled to add preview support. For optional preview, use `render --preflight --json` to check converter and browser setup.
 
 ## Use Deckuse with a coding agent
 
@@ -120,7 +120,7 @@ Once both are available, ask your agent for a concrete task, such as “Use Deck
 Requires Node.js 20.19.0 or later.
 
 ```sh
-npm install -g @deckflow/deckuse
+npm install -g deckuse
 ```
 
 This installs the `deckuse` CLI globally.
@@ -140,7 +140,7 @@ deckuse render --preflight --probe-browser --json
 # Create a workspace from an existing presentation (revision starts at 1).
 deckuse init input.pptx ./workspace --json
 
-# Or start from the bundled blank 16:9 template (no input.pptx needed).
+# Or use the default 16:9 template with title placeholders. --blank has no title shape.
 deckuse new ./workspace --json
 
 # Inventory and read live properties with provenance.
@@ -449,7 +449,20 @@ Word uses the same workspace loop as PPTX (`new` / `init`, `list`, `apply`, `val
 
 `stroke` and `fill` accept a hexadecimal color string. Use `none`, `false`, or `null` for no stroke or fill. `stroke.width` is in points and defaults to `1`.
 
-The complete command schema is at `schema/command.schema.json`. The TypeScript package entry point is `@deckflow/deckuse`.
+The complete command schema is at `schema/command.schema.json`. Use `deckuse/schema/command.json` to resolve it in an installed project.
+
+## JavaScript API
+
+Run `npm install deckuse` in the project. Save the following example as `create.mjs` and run `node create.mjs` in a writable directory with no existing `js-slides` workspace.
+
+```js
+import { createPresentation } from 'deckuse';
+
+const result = await createPresentation('./js-slides');
+if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+```
+
+Check the workspace with `npx deckuse validate --workspace ./js-slides --expect-slides 1 --json`. Look for `ok: true` and `data.valid: true`. The [package guide](packages/cli/README.md#javascript-api) covers the shared CLI and API package.
 
 ## Limitations
 
@@ -459,6 +472,10 @@ The complete command schema is at `schema/command.schema.json`. The TypeScript p
 - Embedded video/audio use a generated poster frame; playback timing and advanced media options are not edited.
 - Duplicated slides clone notes and chart parts and reuse layouts, themes, and media. Complex custom XML extensions are retained but not edited semantically.
 - Text replacement can preserve formatting across runs. Unsupported protected ranges are rejected. Use rich-text blocks when explicitly setting multiple styles.
+
+## Publishing deckuse
+
+The CLI, JavaScript API, schema and skills ship in one public npm package. Run `pnpm release` for a local check. It does not publish. Set the npm trusted publisher for `deckuse` to `deckflow/deckuse` and `npm-publish.yml`, leaving the environment blank. After checking the version and changelog, push the matching `vX.Y.Z` tag at the reviewed commit. The [release workflow](.github/workflows/npm-publish.yml) verifies the archive and publishes it with OIDC. Ordinary commits only run checks.
 
 ## Development checks
 

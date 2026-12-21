@@ -24,7 +24,7 @@ execFileSync(
   ],
   { cwd: staging, stdio: 'inherit' },
 );
-const root = join(staging, 'node_modules/@deckflow/deckuse');
+const root = join(staging, 'node_modules/deckuse');
 assert.deepEqual(
   (await readdir(root)).filter((name) => /^readme(?:\.|$)/i.test(name)),
   ['README.md'],
@@ -88,10 +88,40 @@ function cli(args) {
   );
 }
 const bin = join(staging, 'node_modules/.bin/deckuse');
+assert.equal(packed.name, 'deckuse');
+// Run the documented API from the consumer directory, outside the checkout.
+const guide = await readFile(join(root, 'README.md'), 'utf8');
+const example = guide.match(/## JavaScript API[\s\S]*?```js\n([\s\S]*?)\n```/);
+assert.ok(example, 'Missing JavaScript example');
+execFileSync(process.execPath, ['--input-type=module', '--eval', example[1]], { cwd: staging });
+const verified = JSON.parse(
+  execFileSync(bin, ['validate', '--workspace', './js-slides', '--expect-slides', '1', '--json'], {
+    cwd: staging,
+    encoding: 'utf8',
+  }),
+);
+assert.ok(verified.ok && verified.data.valid, 'The JS example must create a valid workspace');
+execFileSync(
+  process.execPath,
+  [
+    '--input-type=module',
+    '--eval',
+    `
+  import assert from 'node:assert/strict';
+  import { readFile } from 'node:fs/promises';
+  import { runCommand } from 'deckuse';
+  assert.equal(typeof runCommand, 'function');
+  assert.ok(JSON.parse(await readFile(new URL(import.meta.resolve('deckuse/schema/command.json')), 'utf8')));
+  assert.ok(import.meta.resolve('deckuse/bin').endsWith('/dist/bin.js'));
+`,
+  ],
+  { cwd: staging },
+);
 assert.match(execFileSync(bin, ['--version'], { encoding: 'utf8' }), /deckuse /);
 assert.match(execFileSync(bin, ['--help'], { encoding: 'utf8' }), /deckuse/);
 const handoff = JSON.parse(execFileSync(bin, ['skill-path', '--json'], { encoding: 'utf8' })).data;
 if (
+  handoff.package !== packed.name ||
   handoff.cli !== (await realpath(bin)) ||
   handoff.version !== packed.version ||
   handoff.skill !== (await realpath(join(skillRoot, manifest.entry))) ||
@@ -422,6 +452,7 @@ console.log(
     timeToOperationsMs,
     checks: [
       'CLI guide as the only root README',
+      'JavaScript example, executable export and command schema',
       'resources',
       'skill links',
       'command discovery',

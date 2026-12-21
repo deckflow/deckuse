@@ -1,4 +1,9 @@
-# @deckflow/deckuse
+# deckuse
+
+## 1.9.12
+
+- Install `deckuse` for the CLI, JavaScript API, TypeScript declarations, command schema and agent skills. The command is still `deckuse`. This release replaces the old `deckuse@0.3.0` forwarding package with the full implementation.
+- Projects using `@deckflow/deckuse` through 1.9.11 can switch the dependency and import paths to `deckuse`. Existing lockfiles retain the old package until updated. Use Node.js 20.19 or later.
 
 ## 1.9.11
 

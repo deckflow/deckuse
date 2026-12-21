@@ -9,10 +9,10 @@ Use DeckUse to keep a presentation or Word file editable. It writes to a local w
 
 ## Install
 
-Use Node.js 20.19+ and Git. In a writable project, install the [official package](https://www.npmjs.com/package/@deckflow/deckuse). The command is `deckuse`. The unscoped npm alias is deprecated.
+Use Node.js 20.19+ and Git. In a writable project, install the [official package](https://www.npmjs.com/package/deckuse). It includes the `deckuse` command, JavaScript API, schema and skills.
 
 ```sh
-npm install @deckflow/deckuse
+npm install deckuse
 ./node_modules/.bin/deckuse skill-path --json
 npx skills add deckflow/deckuse --list
 npx skills add deckflow/deckuse --skill deckuse-export-document

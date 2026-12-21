@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Build, then globally link @deckflow/deckuse from the repo root.
- * Mimics `npm i -g @deckflow/deckuse` without needing registry versions.
+ * Build, then globally link deckuse from the repo root.
+ * Mimics `npm i -g deckuse` without needing registry versions.
  */
 import { spawnSync } from 'node:child_process';
 import { chmodSync } from 'node:fs';
@@ -47,5 +47,5 @@ if (deckusePath) {
   console.log(`\nGlobal deckuse ready: ${deckusePath}`);
   console.log('Try: deckuse init input.pptx ./workspace --json');
 } else {
-  console.log('\nLinked @deckflow/deckuse globally; ensure your npm global bin is on PATH.');
+  console.log('\nLinked deckuse globally; ensure your npm global bin is on PATH.');
 }

@@ -1,4 +1,5 @@
-name: Verify and publish @deckflow/deckuse
+name: Verify and publish deckuse
+# Trusted publisher for deckuse uses deckflow/deckuse, npm-publish.yml, no environment.
 on:
   push:
     branches: [main]
@@ -30,12 +31,16 @@ jobs:
       - name: Check release candidate
         if: github.ref_type == 'tag'
         run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          test "$GITHUB_REF_NAME" = "v$version"
+          grep -Fqx -- "## $version" CHANGELOG.md
           pnpm format:check
           pnpm lint
           pnpm typecheck
           pnpm test
           pnpm check:no-commercial-leak
-      - name: Pack and check the exact CLI archive for publication
+      - name: Verify the CLI, JavaScript API and schema from the release archive
         env:
           DECKUSE_PACK_DEST: ${{ runner.temp }}/package
         run: |
@@ -78,7 +83,10 @@ jobs:
           tar -xOzf "$archive" package/package.json > manifest.json
           name="$(node -p "require('./manifest.json').name")"
           version="$(node -p "require('./manifest.json').version")"
-          test "$name" = '@deckflow/deckuse'
+          test "$name" = 'deckuse'
+          test "$archive" = "deckuse-$version.tgz"
+          test "$(node -p "require('./manifest.json').repository.url")" = 'git+https://github.com/deckflow/deckuse.git'
+          test "$(node -p "require('./manifest.json').publishConfig.registry")" = 'https://registry.npmjs.org/'
           test "$GITHUB_REF_NAME" = "v$version"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           endpoint="https://registry.npmjs.org/$name/$version"

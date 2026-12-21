@@ -1,7 +1,7 @@
 {
-  "name": "@deckflow/deckuse",
-  "description": "Create and edit PowerPoint and Word files locally. Apply JSON changes, validate revisions and export editable PPTX and DOCX files.",
-  "version": "1.9.11",
+  "name": "deckuse",
+  "description": "Create and edit PowerPoint and Word files locally from the CLI or JavaScript. Validate changes and export editable PPTX and DOCX files.",
+  "version": "1.9.12",
   "license": "AGPL-3.0",
   "type": "module",
   "private": false,
@@ -102,11 +102,16 @@
     "deckuse",
     "deckflow",
     "cli",
+    "javascript",
     "pptx",
     "docx",
     "powerpoint",
     "word",
     "document-editing",
     "agent-skills"
-  ]
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
 }
