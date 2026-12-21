@@ -91,5 +91,8 @@ jobs:
           fi
           test "$code" = 404
           npm publish "$archive" --access public --provenance --ignore-scripts --registry=https://registry.npmjs.org/
-          curl -fsS --retry 5 --retry-all-errors "$endpoint" -o published.json
+          # A new version may take several minutes to reach every registry edge.
+          # Retry the read only. Never repeat a successful publish here.
+          curl -fsS --retry 8 --retry-max-time 300 --retry-all-errors \
+            --connect-timeout 10 --max-time 25 "$endpoint" -o published.json
           test "$(node -p "require('./published.json').dist.integrity")" = "$digest"
